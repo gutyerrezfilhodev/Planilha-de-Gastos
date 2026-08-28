@@ -1,0 +1,636 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Gutyerrez Filho — Controle de Gastos</title>
+<style>
+  :root{
+    --ink:#1a2233;
+    --paper:#f6f4ef;
+    --panel:#ffffff;
+    --line:#e2ded4;
+    --accent:#2f6f5e;
+    --accent-dark:#1f4c40;
+    --accent-soft:#e6efec;
+    --danger:#b34747;
+    --muted:#6b6558;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    font-family:'Segoe UI', Roboto, -apple-system, sans-serif;
+    background:var(--paper);
+    color:var(--ink);
+    padding:32px 20px 80px;
+  }
+  .wrap{max-width:1040px;margin:0 auto;}
+  header{
+    display:flex;
+    justify-content:space-between;
+    align-items:flex-end;
+    flex-wrap:wrap;
+    gap:16px;
+    border-bottom:3px solid var(--ink);
+    padding-bottom:18px;
+    margin-bottom:28px;
+  }
+  header h1{
+    font-family:Georgia, 'Times New Roman', serif;
+    font-size:30px;
+    margin:0 0 4px;
+    letter-spacing:-0.01em;
+  }
+  header p{margin:0;color:var(--muted);font-size:13.5px;}
+  .grand-total{text-align:right;}
+  .grand-total .label{
+    font-size:11px;
+    text-transform:uppercase;
+    letter-spacing:.08em;
+    color:var(--muted);
+  }
+  .grand-total .value{
+    font-family:Georgia, serif;
+    font-size:32px;
+    font-weight:700;
+    color:var(--accent-dark);
+  }
+
+  .toolbar{
+    display:flex;
+    gap:10px;
+    flex-wrap:wrap;
+    margin-bottom:22px;
+  }
+  button{
+    font-family:inherit;
+    font-size:13.5px;
+    cursor:pointer;
+    border-radius:6px;
+    border:1px solid var(--ink);
+    padding:9px 16px;
+    background:var(--ink);
+    color:#fff;
+    transition:opacity .15s;
+  }
+  button:hover{opacity:.85;}
+  button.secondary{background:transparent;color:var(--ink);}
+  button.ghost{
+    background:transparent;
+    border-color:var(--line);
+    color:var(--muted);
+    padding:6px 10px;
+    font-size:12px;
+  }
+  button.danger-ghost{
+    background:transparent;
+    border-color:var(--line);
+    color:var(--danger);
+    padding:5px 9px;
+    font-size:15px;
+    line-height:1;
+    border-radius:5px;
+  }
+  button:disabled{opacity:.4;cursor:default;}
+
+  /* Tabs */
+  .tabbar{
+    display:flex;
+    align-items:flex-end;
+    gap:2px;
+    border-bottom:2px solid var(--ink);
+    overflow-x:auto;
+    scrollbar-width:thin;
+  }
+  .tab{
+    position:relative;
+    display:flex;
+    align-items:center;
+    gap:8px;
+    padding:10px 16px;
+    background:transparent;
+    border:1px solid var(--line);
+    border-bottom:none;
+    border-radius:8px 8px 0 0;
+    color:var(--muted);
+    font-size:13.5px;
+    white-space:nowrap;
+    cursor:pointer;
+    top:2px;
+  }
+  .tab:hover{color:var(--ink);background:var(--accent-soft);}
+  .tab.active{
+    background:var(--panel);
+    color:var(--accent-dark);
+    font-weight:700;
+    border-color:var(--ink);
+    border-bottom:2px solid var(--panel);
+  }
+  .tab .tab-total{
+    font-size:11.5px;
+    font-weight:600;
+    color:inherit;
+    opacity:.75;
+  }
+  .tab .tab-close{
+    border:none;
+    background:transparent;
+    color:var(--danger);
+    font-size:13px;
+    line-height:1;
+    padding:0 2px;
+    opacity:0;
+    transition:opacity .15s;
+  }
+  .tab:hover .tab-close{opacity:.8;}
+  .tab-add{
+    padding:10px 14px;
+    background:transparent;
+    border:1px dashed var(--line);
+    border-bottom:none;
+    border-radius:8px 8px 0 0;
+    color:var(--muted);
+    font-size:16px;
+    line-height:1;
+    top:2px;
+    position:relative;
+  }
+  .tab-add:hover{color:var(--accent-dark);border-color:var(--accent);}
+
+  .dept-panel{
+    background:var(--panel);
+    border:1px solid var(--ink);
+    border-top:none;
+    border-radius:0 0 10px 10px;
+    margin-bottom:20px;
+    overflow:hidden;
+  }
+  .dept-head{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:12px;
+    padding:14px 18px;
+    background:var(--accent-soft);
+    border-bottom:1px solid var(--line);
+  }
+  .dept-head input.dept-name{
+    font-family:Georgia, serif;
+    font-size:18px;
+    font-weight:700;
+    color:var(--accent-dark);
+    background:transparent;
+    border:none;
+    border-bottom:1px dashed transparent;
+    padding:2px 0;
+    min-width:120px;
+  }
+  .dept-head input.dept-name:focus{
+    outline:none;
+    border-bottom:1px dashed var(--accent-dark);
+  }
+  .dept-head-right{display:flex;align-items:center;gap:14px;}
+  .dept-total{font-size:15px;font-weight:700;color:var(--accent-dark);white-space:nowrap;}
+
+  table{width:100%;border-collapse:collapse;}
+  thead th{
+    text-align:left;
+    font-size:11px;
+    text-transform:uppercase;
+    letter-spacing:.06em;
+    color:var(--muted);
+    padding:10px 18px;
+    border-bottom:1px solid var(--line);
+  }
+  tbody td{
+    padding:8px 18px;
+    border-bottom:1px solid var(--line);
+    font-size:14px;
+  }
+  tbody tr:last-child td{border-bottom:none;}
+  td input{
+    width:100%;
+    border:none;
+    background:transparent;
+    font-family:inherit;
+    font-size:14px;
+    padding:6px 4px;
+    border-radius:4px;
+  }
+  td input:focus{
+    outline:none;
+    background:#fbfaf6;
+    box-shadow:0 0 0 1.5px var(--accent);
+  }
+  td.num input{text-align:right;}
+  td.line-total{text-align:right;font-weight:600;white-space:nowrap;}
+  td.remove{width:36px;text-align:center;}
+  .item-name-col{width:34%;}
+  .price-col,.qty-col{width:13%;}
+  .total-col{width:15%;}
+
+  .add-item-row td{padding:10px 18px;}
+  .empty-state{
+    padding:24px 18px;
+    color:var(--muted);
+    font-size:13.5px;
+    font-style:italic;
+  }
+  .empty-page{
+    background:var(--panel);
+    border:1px dashed var(--line);
+    border-radius:10px;
+    padding:36px 18px;
+    text-align:center;
+    color:var(--muted);
+    font-size:13.5px;
+    font-style:italic;
+  }
+
+  /* Confirm modal */
+  .modal-overlay{
+    position:fixed;
+    inset:0;
+    background:rgba(26,34,51,0.45);
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    z-index:1000;
+    padding:20px;
+  }
+  .modal-box{
+    background:var(--panel);
+    border-radius:10px;
+    border:1px solid var(--line);
+    max-width:360px;
+    width:100%;
+    padding:22px 22px 18px;
+    box-shadow:0 12px 32px rgba(26,34,51,0.25);
+  }
+  .modal-box p{
+    margin:0 0 20px;
+    font-size:14px;
+    color:var(--ink);
+    line-height:1.5;
+  }
+  .modal-actions{
+    display:flex;
+    justify-content:flex-end;
+    gap:10px;
+  }
+  .modal-actions button{padding:8px 16px;font-size:13px;}
+  .modal-actions .confirm-danger{
+    background:var(--danger);
+    border-color:var(--danger);
+  }
+
+  footer{
+    margin-top:36px;
+    padding-top:16px;
+    border-top:1px solid var(--line);
+    font-size:12px;
+    color:var(--muted);
+    display:flex;
+    justify-content:space-between;
+    flex-wrap:wrap;
+    gap:8px;
+  }
+
+  @media (max-width: 640px){
+    .price-col,.qty-col,.total-col{width:auto;}
+    thead{display:none;}
+    tbody td{display:block;border-bottom:none;padding:4px 16px;}
+    tbody tr{border-bottom:1px solid var(--line);padding:6px 0;display:block;}
+    td.line-total{text-align:left;padding-top:2px;}
+    td.remove{text-align:left;}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div>
+      <h1>Gutyerrez Filho</h1>
+      <p>Controle de Gastos por Departamento</p>
+    </div>
+    <div class="grand-total">
+      <div class="label">Total Geral</div>
+      <div class="value" id="grandTotal">R$ 0,00</div>
+    </div>
+  </header>
+
+  <div class="toolbar">
+    <button id="addDeptBtn">+ Novo Departamento</button>
+    <button class="secondary" id="exportBtn">Exportar CSV</button>
+    <button class="secondary" id="resetBtn">Limpar Tudo</button>
+  </div>
+
+  <div class="tabbar" id="tabbar"></div>
+  <div id="deptPanelArea"></div>
+  <div id="modalArea"></div>
+
+  <footer>
+    <span id="storageNote">Carregando dados salvos…</span>
+    <span id="itemCount">0 itens</span>
+  </footer>
+
+</div>
+
+<script>
+const STORAGE_KEY = 'gf_controle_gastos_v1';
+
+function fmt(n){
+  return 'R$ ' + (Number(n)||0).toLocaleString('pt-BR', {minimumFractionDigits:2, maximumFractionDigits:2});
+}
+function uid(){
+  return Math.random().toString(36).slice(2,10);
+}
+
+let state = { departments: [] };
+let activeDeptId = null;
+let storageOk = true;
+
+async function load(){
+  try{
+    const result = await window.storage.get(STORAGE_KEY, false);
+    if(result && result.value){
+      state = JSON.parse(result.value);
+    }
+  }catch(e){
+    // key not found or storage unavailable — start fresh
+  }
+  if(!state.departments) state.departments = [];
+  if(state.departments.length && !state.departments.find(d => d.id === activeDeptId)){
+    activeDeptId = state.departments[0].id;
+  }
+}
+
+async function save(){
+  try{
+    const result = await window.storage.set(STORAGE_KEY, JSON.stringify(state), false);
+    storageOk = !!result;
+  }catch(e){
+    storageOk = false;
+  }
+  document.getElementById('storageNote').textContent = storageOk
+    ? 'Os dados ficam salvos automaticamente para você.'
+    : 'Não foi possível salvar agora — os dados podem se perder ao recarregar.';
+}
+
+function addDepartment(){
+  const dept = { id: uid(), name: 'Novo Departamento', items: [] };
+  state.departments.push(dept);
+  activeDeptId = dept.id;
+  save();
+  render();
+}
+
+function removeDepartment(deptId){
+  const idx = state.departments.findIndex(d => d.id === deptId);
+  state.departments = state.departments.filter(d => d.id !== deptId);
+  if(activeDeptId === deptId){
+    const next = state.departments[idx] || state.departments[idx - 1] || state.departments[0];
+    activeDeptId = next ? next.id : null;
+  }
+  save();
+  render();
+}
+
+function addItem(deptId){
+  const dept = state.departments.find(d => d.id === deptId);
+  dept.items.push({ id: uid(), name: '', price: 0, qty: 1 });
+  save();
+  render();
+}
+
+function removeItem(deptId, itemId){
+  const dept = state.departments.find(d => d.id === deptId);
+  dept.items = dept.items.filter(i => i.id !== itemId);
+  save();
+  render();
+}
+
+function updateDeptName(deptId, value){
+  const dept = state.departments.find(d => d.id === deptId);
+  dept.name = value || 'Departamento';
+  save();
+  renderTabsOnly();
+}
+
+function updateItem(deptId, itemId, field, value){
+  const dept = state.departments.find(d => d.id === deptId);
+  const item = dept.items.find(i => i.id === itemId);
+  item[field] = field === 'name' ? value : (parseFloat(String(value).replace(',','.')) || 0);
+  save();
+  render();
+}
+
+function departmentTotal(dept){
+  return dept.items.reduce((sum, i) => sum + (i.price * i.qty), 0);
+}
+
+function grandTotal(){
+  return state.departments.reduce((sum, d) => sum + departmentTotal(d), 0);
+}
+
+function switchTab(deptId){
+  activeDeptId = deptId;
+  render();
+}
+
+function renderTabsOnly(){
+  const tabbar = document.getElementById('tabbar');
+  tabbar.innerHTML = '';
+
+  state.departments.forEach(dept => {
+    const tab = document.createElement('div');
+    tab.className = 'tab' + (dept.id === activeDeptId ? ' active' : '');
+    tab.innerHTML = `
+      <span>${escapeHtml(dept.name || 'Departamento')}</span>
+      <span class="tab-total">${fmt(departmentTotal(dept))}</span>
+      <button class="tab-close" data-close-dept="${dept.id}" title="Remover departamento">✕</button>
+    `;
+    tab.addEventListener('click', (e) => {
+      if(e.target.closest('[data-close-dept]')) return;
+      switchTab(dept.id);
+    });
+    tab.querySelector('[data-close-dept]').addEventListener('click', async (e) => {
+      e.stopPropagation();
+      const ok = await askConfirm('Remover este departamento e todos os seus itens?');
+      if(ok) removeDepartment(dept.id);
+    });
+    tabbar.appendChild(tab);
+  });
+
+  const addTab = document.createElement('button');
+  addTab.className = 'tab-add';
+  addTab.textContent = '+';
+  addTab.title = 'Novo departamento';
+  addTab.addEventListener('click', addDepartment);
+  tabbar.appendChild(addTab);
+
+  document.getElementById('grandTotal').textContent = fmt(grandTotal());
+  const itemCount = state.departments.reduce((sum, d) => sum + d.items.length, 0);
+  document.getElementById('itemCount').textContent = itemCount + (itemCount === 1 ? ' item' : ' itens');
+}
+
+function render(){
+  renderTabsOnly();
+
+  const area = document.getElementById('deptPanelArea');
+  area.innerHTML = '';
+
+  if(state.departments.length === 0){
+    area.innerHTML = '<div class="empty-page">Nenhum departamento ainda. Clique em "+" para começar.</div>';
+    return;
+  }
+
+  const dept = state.departments.find(d => d.id === activeDeptId) || state.departments[0];
+  activeDeptId = dept.id;
+
+  const panel = document.createElement('div');
+  panel.className = 'dept-panel';
+
+  const head = document.createElement('div');
+  head.className = 'dept-head';
+  head.innerHTML = `
+    <input class="dept-name" value="${escapeHtml(dept.name)}" data-dept="${dept.id}" />
+    <div class="dept-head-right">
+      <span class="dept-total">${fmt(departmentTotal(dept))}</span>
+      <button class="danger-ghost" data-remove-dept="${dept.id}" title="Remover departamento">✕</button>
+    </div>
+  `;
+  panel.appendChild(head);
+
+  const table = document.createElement('table');
+  table.innerHTML = `
+    <thead>
+      <tr>
+        <th class="item-name-col">Item</th>
+        <th class="price-col">Preço Unit.</th>
+        <th class="qty-col">Qtd.</th>
+        <th class="total-col">Total</th>
+        <th></th>
+      </tr>
+    </thead>
+    <tbody></tbody>
+  `;
+  const tbody = table.querySelector('tbody');
+
+  if(dept.items.length === 0){
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td colspan="5" class="empty-state">Nenhum item neste departamento ainda.</td>`;
+    tbody.appendChild(tr);
+  }
+
+  dept.items.forEach(item => {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td><input type="text" placeholder="Nome do item" value="${escapeHtml(item.name)}" data-field="name" /></td>
+      <td class="num"><input type="text" inputmode="decimal" value="${item.price.toFixed(2).replace('.',',')}" data-field="price" /></td>
+      <td class="num"><input type="text" inputmode="decimal" value="${item.qty}" data-field="qty" /></td>
+      <td class="line-total">${fmt(item.price * item.qty)}</td>
+      <td class="remove"><button class="danger-ghost" data-remove-item="${item.id}">✕</button></td>
+    `;
+    tr.querySelectorAll('input').forEach(inp => {
+      inp.addEventListener('change', e => {
+        updateItem(dept.id, item.id, inp.dataset.field, e.target.value);
+      });
+    });
+    tr.querySelector('[data-remove-item]').addEventListener('click', async () => {
+      const ok = await askConfirm('Remover este item?');
+      if(ok) removeItem(dept.id, item.id);
+    });
+    tbody.appendChild(tr);
+  });
+
+  const addRow = document.createElement('tr');
+  addRow.className = 'add-item-row';
+  addRow.innerHTML = `<td colspan="5"><button class="ghost" data-add-item="${dept.id}">+ Adicionar item</button></td>`;
+  tbody.appendChild(addRow);
+
+  panel.appendChild(table);
+  area.appendChild(panel);
+
+  panel.querySelector('.dept-name').addEventListener('change', e => updateDeptName(dept.id, e.target.value));
+  panel.querySelector('[data-remove-dept]').addEventListener('click', async () => {
+    const ok = await askConfirm('Remover este departamento e todos os seus itens?');
+    if(ok) removeDepartment(dept.id);
+  });
+  panel.querySelector('[data-add-item]').addEventListener('click', () => addItem(dept.id));
+}
+
+function askConfirm(message){
+  return new Promise(resolve => {
+    const area = document.getElementById('modalArea');
+    const overlay = document.createElement('div');
+    overlay.className = 'modal-overlay';
+    overlay.innerHTML = `
+      <div class="modal-box">
+        <p>${escapeHtml(message)}</p>
+        <div class="modal-actions">
+          <button class="secondary" data-cancel>Cancelar</button>
+          <button class="confirm-danger" data-confirm>Remover</button>
+        </div>
+      </div>
+    `;
+    function close(result){
+      area.innerHTML = '';
+      resolve(result);
+    }
+    overlay.addEventListener('click', e => {
+      if(e.target === overlay) close(false);
+    });
+    overlay.querySelector('[data-cancel]').addEventListener('click', () => close(false));
+    overlay.querySelector('[data-confirm]').addEventListener('click', () => close(true));
+    area.appendChild(overlay);
+  });
+}
+
+function escapeHtml(str){
+  const div = document.createElement('div');
+  div.textContent = str == null ? '' : str;
+  return div.innerHTML;
+}
+
+function exportCSV(){
+  let rows = [['Departamento','Item','Preco Unitario','Quantidade','Total']];
+  state.departments.forEach(d => {
+    d.items.forEach(i => {
+      rows.push([d.name, i.name, i.price.toFixed(2), i.qty, (i.price*i.qty).toFixed(2)]);
+    });
+  });
+  rows.push(['','','','Total Geral', grandTotal().toFixed(2)]);
+  const csv = rows.map(r => r.map(v => `"${String(v).replace(/"/g,'""')}"`).join(';')).join('\n');
+  const blob = new Blob(['\uFEFF' + csv], {type:'text/csv;charset=utf-8;'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'gutyerrez_filho_controle_gastos.csv';
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+document.getElementById('addDeptBtn').addEventListener('click', addDepartment);
+document.getElementById('exportBtn').addEventListener('click', exportCSV);
+document.getElementById('resetBtn').addEventListener('click', async () => {
+  const ok = await askConfirm('Isso vai apagar todos os departamentos e itens. Continuar?');
+  if(ok){
+    state = { departments: [] };
+    activeDeptId = null;
+    await save();
+    render();
+  }
+});
+
+(async function init(){
+  await load();
+  render();
+  document.getElementById('storageNote').textContent = storageOk === false
+    ? 'Não foi possível salvar agora — os dados podem se perder ao recarregar.'
+    : 'Os dados ficam salvos automaticamente para você.';
+})();
+</script>
+</body>
+</html>
