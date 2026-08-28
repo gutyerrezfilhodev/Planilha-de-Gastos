@@ -350,15 +350,79 @@ function uid(){
 let state = { departments: [] };
 let activeDeptId = null;
 let storageOk = true;
+let storageBackend = 'none'; // 'artifact' | 'local' | 'none'
+
+// Storage adapter: uses the Claude artifact storage API when available
+// (window.storage), and transparently falls back to the browser's
+// localStorage when running standalone — e.g. hosted on GitHub Pages,
+// opened as a local file, or embedded elsewhere.
+const storageAdapter = {
+  hasArtifactStorage(){
+    return typeof window !== 'undefined' && !!window.storage
+      && typeof window.storage.get === 'function'
+      && typeof window.storage.set === 'function';
+  },
+  hasLocalStorage(){
+    try{
+      if(typeof window === 'undefined' || !window.localStorage) return false;
+      const testKey = '__gf_ls_test__';
+      window.localStorage.setItem(testKey, '1');
+      window.localStorage.removeItem(testKey);
+      return true;
+    }catch(e){
+      return false;
+    }
+  },
+  async get(key){
+    if(this.hasArtifactStorage()){
+      try{
+        const result = await window.storage.get(key, false);
+        storageBackend = 'artifact';
+        return result ? result.value : null;
+      }catch(e){
+        // fall through to localStorage if artifact storage errors out
+      }
+    }
+    if(this.hasLocalStorage()){
+      storageBackend = 'local';
+      return window.localStorage.getItem(key);
+    }
+    storageBackend = 'none';
+    return null;
+  },
+  async set(key, value){
+    if(this.hasArtifactStorage()){
+      try{
+        const result = await window.storage.set(key, value, false);
+        storageBackend = 'artifact';
+        return !!result;
+      }catch(e){
+        // fall through to localStorage if artifact storage errors out
+      }
+    }
+    if(this.hasLocalStorage()){
+      try{
+        window.localStorage.setItem(key, value);
+        storageBackend = 'local';
+        return true;
+      }catch(e){
+        storageBackend = 'none';
+        return false;
+      }
+    }
+    storageBackend = 'none';
+    return false;
+  }
+};
 
 async function load(){
   try{
-    const result = await window.storage.get(STORAGE_KEY, false);
-    if(result && result.value){
-      state = JSON.parse(result.value);
+    const raw = await storageAdapter.get(STORAGE_KEY);
+    if(raw){
+      state = JSON.parse(raw);
     }
   }catch(e){
-    // key not found or storage unavailable — start fresh
+    // corrupted or unreadable data — start fresh rather than crash
   }
   if(!state.departments) state.departments = [];
   if(state.departments.length && !state.departments.find(d => d.id === activeDeptId)){
@@ -368,14 +432,24 @@ async function load(){
 
 async function save(){
   try{
-    const result = await window.storage.set(STORAGE_KEY, JSON.stringify(state), false);
-    storageOk = !!result;
+    storageOk = await storageAdapter.set(STORAGE_KEY, JSON.stringify(state));
   }catch(e){
     storageOk = false;
   }
-  document.getElementById('storageNote').textContent = storageOk
-    ? 'Os dados ficam salvos automaticamente para você.'
-    : 'Não foi possível salvar agora — os dados podem se perder ao recarregar.';
+  updateStorageNote();
+}
+
+function updateStorageNote(){
+  const note = document.getElementById('storageNote');
+  if(!storageOk){
+    note.textContent = 'Não foi possível salvar agora — os dados podem se perder ao recarregar.';
+  } else if(storageBackend === 'local'){
+    note.textContent = 'Os dados ficam salvos automaticamente neste navegador (localStorage).';
+  } else if(storageBackend === 'artifact'){
+    note.textContent = 'Os dados ficam salvos automaticamente para você.';
+  } else {
+    note.textContent = 'Armazenamento indisponível neste navegador — os dados não serão salvos.';
+  }
 }
 
 function addDepartment(){
@@ -627,9 +701,7 @@ document.getElementById('resetBtn').addEventListener('click', async () => {
 (async function init(){
   await load();
   render();
-  document.getElementById('storageNote').textContent = storageOk === false
-    ? 'Não foi possível salvar agora — os dados podem se perder ao recarregar.'
-    : 'Os dados ficam salvos automaticamente para você.';
+  updateStorageNote();
 })();
 </script>
 </body>
